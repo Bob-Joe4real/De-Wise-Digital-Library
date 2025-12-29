@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>De-wise Learning Library</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:#f4f6f9;
+}
+.hidden{display:none}
+
+/* ===== HERO ===== */
+#hero{
+  position:fixed;
+  inset:0;
+  background:#000;
+  z-index:999;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+#hero img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  opacity:.7;
+}
+#heroText{
+  position:absolute;
+  color:#fff;
+  text-align:center;
+}
+#heroText h1{
+  font-size:2.5em;
+  animation:fade 2s infinite alternate;
+}
+@keyframes fade{
+  from{opacity:.6}
+  to{opacity:1}
+}
+
+/* ===== HEADER ===== */
+header{
+  background:#1e293b;
+  color:#fff;
+  padding:15px;
+  text-align:center;
+}
+
+/* ===== CATEGORY BUTTONS ===== */
+#categories{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:12px;
+  padding:15px;
+}
+.cat-btn{
+  padding:15px;
+  border:none;
+  border-radius:8px;
+  background:#2563eb;
+  color:#fff;
+  cursor:pointer;
+  transition:.3s;
+}
+.cat-btn:hover{
+  background:#1e40af;
+  transform:scale(1.05);
+}
+.cat-btn:disabled{
+  background:#9ca3af;
+  cursor:not-allowed;
+}
+
+/* ===== DASHBOARD ===== */
+.dashboard{
+  max-width:900px;
+  margin:auto;
+  padding:15px;
+}
+.card{
+  background:#fff;
+  padding:15px;
+  border-radius:8px;
+  margin-bottom:15px;
+  box-shadow:0 2px 6px rgba(0,0,0,.1);
+}
+.item{
+  border:1px solid #ddd;
+  border-radius:6px;
+  padding:10px;
+  margin-top:10px;
+}
+.item strong{display:block;margin-bottom:5px}
+audio,video{width:100%;margin-top:5px}
+.delete-btn{
+  background:crimson;
+  color:#fff;
+  border:none;
+  padding:6px 10px;
+  margin-top:6px;
+  border-radius:4px;
+  cursor:pointer;
+}
+
+/* ===== ADMIN ===== */
+#adminPanel{
+  padding:15px;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<!-- HERO -->
+<div id="hero">
+  <img id="heroImg">
+  <div id="heroText">
+    <h1>De-wise Learning Library</h1>
+    <p>Read • Learn • Grow</p>
+  </div>
+</div>
+
+<header>
+  <h2>📚 Public Digital Library</h2>
+</header>
+
+<!-- CATEGORY BUTTONS -->
+<div id="categories">
+  <button class="cat-btn" disabled onclick="openDash('Christian')">Christian Books</button>
+  <button class="cat-btn" disabled onclick="openDash('Kiddies')">Kiddies Books</button>
+  <button class="cat-btn" disabled onclick="openDash('Students')">Students</button>
+  <button class="cat-btn" disabled onclick="openDash('Advanced')">Advanced Books</button>
+  <button class="cat-btn" disabled onclick="openDash('Media')">MP3 & MP4</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="dashboard hidden" id="dashboard">
+  <h3 id="dashTitle"></h3>
+
+  <div class="card">
+    <input id="title" placeholder="Material title" style="width:100%;padding:10px;margin-bottom:8px">
+    <input type="file" id="file"
+      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.mp3,.mp4"
+      style="width:100%;padding:10px;margin-bottom:8px">
+    <button onclick="upload()" style="width:100%;padding:10px;background:#2563eb;color:#fff;border:none;border-radius:6px">
+      Upload
+    </button>
+    <small>⚠ Max file size: 3MB</small>
+  </div>
+
+  <div id="content"></div>
+</div>
+
+<!-- ADMIN -->
+<div id="adminPanel">
+  <input type="password" id="adminPass" placeholder="Admin password" style="padding:8px">
+  <button onclick="adminLogin()" style="padding:8px 15px">Admin Login</button>
+</div>
+
+<script>
+/* ===== HERO SLIDER ===== */
+const heroImgs=[
+ "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f",
+ "https://images.unsplash.com/photo-1513258496099-48168024aec0",
+ "https://images.unsplash.com/photo-1529070538774-1843cb3265df",
+ "https://images.unsplash.com/photo-1519389950473-47ba0277781c",
+ "https://images.unsplash.com/photo-1503676260728-1c00da094a0b"
+];
+let hi=0;
+const hero=document.getElementById("heroImg");
+hero.src=heroImgs[0];
+
+const slider=setInterval(()=>{
+  hi++;
+  if(hi < heroImgs.length){
+    hero.src = heroImgs[hi];
+  }else{
+    clearInterval(slider);
+    document.getElementById("hero").style.display="none";
+    document.querySelectorAll(".cat-btn").forEach(b=>b.disabled=false);
+  }
+},2000);
+
+/* ===== LIBRARY LOGIC ===== */
+let current="";
+let isAdmin=false;
+const ADMIN_PASS="admin123";
+
+function openDash(cat){
+  current=cat;
+  document.getElementById("dashboard").classList.remove("hidden");
+  document.getElementById("dashTitle").textContent = cat + " Dashboard";
+  render();
+}
+
+function upload(){
+  if(!current){
+    alert("Open a category first");
+    return;
+  }
+
+  const title=document.getElementById("title").value.trim();
+  const fileInput=document.getElementById("file");
+  const file=fileInput.files[0];
+
+  if(!title || !file){
+    alert("Please enter title and choose a file");
+    return;
+  }
+
+  /* SIZE LIMIT (3MB) */
+  if(file.size > 3*1024*1024){
+    alert("File too large (Max 3MB)");
+    return;
+  }
+
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const data=JSON.parse(localStorage.getItem("lib")) || [];
+      data.push({
+        id:Date.now(),
+        cat:current,
+        title:title,
+        type:file.type,
+        file:e.target.result
+      });
+      localStorage.setItem("lib", JSON.stringify(data));
+      alert("Upload successful ✅");
+      fileInput.value="";
+      document.getElementById("title").value="";
+      render();
+    }catch{
+      alert("Storage full. Cannot save.");
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function render(){
+  const box=document.getElementById("content");
+  box.innerHTML="";
+
+  (JSON.parse(localStorage.getItem("lib"))||[])
+    .filter(x=>x.cat===current)
+    .forEach(x=>{
+      const d=document.createElement("div");
+      d.className="item";
+      d.innerHTML=`<strong>${x.title}</strong>`;
+
+      if(x.type.startsWith("audio"))
+        d.innerHTML+=`<audio controls src="${x.file}"></audio>`;
+      else if(x.type.startsWith("video"))
+        d.innerHTML+=`<video controls src="${x.file}"></video>`;
+      else
+        d.innerHTML+=`<a href="${x.file}" download>Download</a>`;
+
+      if(isAdmin){
+        const b=document.createElement("button");
+        b.textContent="Delete";
+        b.className="delete-btn";
+        b.onclick=()=>del(x.id);
+        d.appendChild(b);
+      }
+      box.appendChild(d);
+    });
+}
+
+function del(id){
+  let d=JSON.parse(localStorage.getItem("lib"))||[];
+  d=d.filter(x=>x.id!==id);
+  localStorage.setItem("lib",JSON.stringify(d));
+  render();
+}
+
+function adminLogin(){
+  if(document.getElementById("adminPass").value===ADMIN_PASS){
+    isAdmin=true;
+    alert("Admin logged in");
+    render();
+  }else{
+    alert("Wrong password");
+  }
+}
+</script>
+
+</body>
+</html>
